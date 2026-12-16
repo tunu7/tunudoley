@@ -217,6 +217,23 @@ body {
   width: 100%;
   margin-block: auto;
 }
+/* One stop per section: a swipe plays the explosion and lands on the next one. */
+html[data-snap] {
+  scroll-snap-type: y mandatory;
+}
+.snap {
+  display: none;
+}
+[data-mode="3d"] .snap {
+  display: block;
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
 .layer-cover,
 .layer-mark,
 .dim,
@@ -392,6 +409,17 @@ html[data-dark] .ticks a[data-active="true"] {
 @media (min-width: 640px) {
   .layer {
     padding-inline: 2rem;
+  }
+}
+
+/* On phones each section has to fit its card, or the first swipe scrolls the card instead of the page. */
+@media (max-width: 767px) {
+  [data-mode="3d"] .fold summary {
+    padding-block: 0.8rem;
+  }
+  [data-mode="3d"] .fold-mark {
+    width: 3rem;
+    height: 3.75rem;
   }
 }
 

@@ -8,11 +8,14 @@ type Layer = { id: string; label: string; icon: GlyphName; photo: StaticImageDat
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
+/** 0 → 1 as u goes from a to b, eased. */
+const ramp = (u: number, a: number, b: number) => smooth(clamp((u - a) / (b - a)));
 
-/** Scroll distance per section, in viewports. */
-const STEP = 1.3;
-/** Share of each step, at both ends, where the section rests flat and readable. */
-const DWELL = 0.22;
+/** Scroll distance between two sections, in screens. Scroll snapping makes each one a stop. */
+const pacing = () => (window.innerWidth < 768 ? 0.42 : 0.48);
+
+/** How long one section-to-section transition plays, in ms. */
+const DURATION = 1600;
 
 /**
  * One section per screen, each of them a layer of the same object. At rest a layer lies flat
@@ -39,60 +42,86 @@ export function Exploded({ layers }: { layers: Layer[] }) {
       name: p.querySelector<HTMLElement>(".layer-name")!,
     }));
     let frame = 0;
-    let shown = -1; // eased scroll position, in sections; -1 = not drawn yet
+    let from = -1; // the section being left; -1 = not drawn yet
+    let to = -1; // the section being opened; equal to `from` at rest
+    let u = 1; // progress of the transition
     let last = 0;
 
-    const step = () => window.innerHeight * STEP;
+    const scene = track.querySelector<HTMLElement>(".scene")!;
+    // Measured from the 100svh scene, not innerHeight, which changes as mobile browser bars hide.
+    const step = () => scene.offsetHeight * pacing();
     const top = () => track.getBoundingClientRect().top + window.scrollY;
     const go = (i: number, behavior: ScrollBehavior) => window.scrollTo({ top: top() + i * step(), behavior });
 
+    // One transition: the stack explodes (0 → .4), the other layers clear away (.4 → .58), the
+    // destination's cover lies flat as a title card (.64 → .84), then opens into the section.
     // Everything written per frame is a transform or an opacity, so the compositor can do the work.
-    const draw = (raw: number) => {
-      const k = Math.floor(raw);
-      const s = smooth(clamp((raw - k - DWELL) / (1 - 2 * DWELL)));
-      const f = k + s;
-      const x = smooth(clamp(Math.sin(Math.PI * s) * 1.5));
+    const draw = () => {
+      const moving = from !== to;
+      const t = moving ? u : 1;
+      const x = moving ? ramp(t, 0, 0.3) * (1 - ramp(t, 0.4, 0.64)) : 0;
+      const f = from + (to - from) * ramp(t, 0.12, 0.62);
+      const clear = 1 - ramp(t, 0.4, 0.58);
       const phone = window.innerWidth < 768;
       const gap = x * (phone ? 190 : 230);
-      const near = Math.round(f);
+      const dark = moving ? ramp(t, 0, 0.2) * (1 - ramp(t, 0.86, 1)) : 0;
 
-      dim.style.opacity = x.toFixed(3);
-      const label = layers[Math.min(layers.length - 1, k + 1)].label;
-      if (ghost.textContent !== label) ghost.textContent = label;
+      dim.style.opacity = dark.toFixed(3);
+      if (ghost.textContent !== layers[to].label) ghost.textContent = layers[to].label;
       ghost.style.opacity = x.toFixed(3);
-      ghost.style.transform = `translateX(${((0.5 - s) * 30).toFixed(2)}%)`;
-      document.documentElement.toggleAttribute("data-dark", x > 0.5);
+      ghost.style.transform = `translateX(${((0.3 - t) * 40 * Math.sign(to - from)).toFixed(2)}%)`;
+      document.documentElement.toggleAttribute("data-dark", dark > 0.5);
       rig.style.transform = `scale(${1 - x * (phone ? 0.42 : 0.56)}) rotateX(${x * 56}deg) rotateZ(${x * -38}deg)`;
       plates.forEach((p, i) => {
         const d = i - f;
-        const a = Math.abs(d);
-        const opacity = a < 0.001 ? 1 : x * clamp(3.6 - a) + (1 - x) * clamp(1 - a * 2);
+        const inStack = x * clamp(3.6 - Math.abs(d)) * clear;
+        let opacity = inStack;
+        let content = 0;
+        let cover = ramp(t, 0, 0.15);
+        if (i === to) {
+          opacity = moving ? Math.max(inStack, ramp(t, 0.34, 0.5)) : 1;
+          content = ramp(t, 0.88, 1);
+          cover = 1 - ramp(t, 0.84, 0.97);
+        } else if (i === from) {
+          opacity = Math.max(inStack, 1 - ramp(t, 0.12, 0.3));
+          content = 1 - ramp(t, 0, 0.12);
+        }
         p.style.visibility = opacity < 0.005 ? "hidden" : "visible";
         p.style.opacity = opacity.toFixed(3);
         p.style.transform = `translateZ(${(-d * gap).toFixed(1)}px) rotateZ(${(d * x * 11).toFixed(2)}deg)`;
-        const { content, cover, icon, name } = parts[i];
-        content.style.opacity = clamp(1 - x * 3).toFixed(3);
-        cover.style.opacity = clamp(x * 2.2 - 0.3).toFixed(3);
-        icon.style.transform = `translateZ(${(x * x * 130).toFixed(1)}px)`;
-        name.style.transform = `translateZ(${(x * x * 70).toFixed(1)}px)`;
-        const active = String(i === near);
-        const rest = String(i === near && x < 0.04);
+        const part = parts[i];
+        part.content.style.opacity = content.toFixed(3);
+        part.cover.style.opacity = (moving ? cover : 0).toFixed(3);
+        part.icon.style.transform = `translateZ(${(x * x * 130).toFixed(1)}px)`;
+        part.name.style.transform = `translateZ(${(x * x * 70).toFixed(1)}px)`;
+        const active = String(i === to);
+        const rest = String(i === to && !moving);
         if (p.dataset.active !== active) p.dataset.active = active;
         if (p.dataset.rest !== rest) p.dataset.rest = rest;
         if (ticks[i].dataset.active !== active) ticks[i].dataset.active = active;
       });
     };
 
+    // Scrolling only picks the section. The transition then plays at its own pace, so a fast
+    // swipe can't skip past the cover.
     const update = (now: number) => {
       frame = 0;
       if (!query.matches) return;
-      const target = Math.min(layers.length - 1, Math.max(0, -track.getBoundingClientRect().top / step()));
-      // Ease towards the scroll position, so a notched mouse wheel doesn't make the stack jump.
-      const dt = last ? Math.min(64, now - last) : 16;
-      shown = shown < 0 || Math.abs(target - shown) > 1.5 ? target : shown + (target - shown) * (1 - Math.exp(-dt / 55));
-      if (Math.abs(target - shown) < 0.0005) shown = target;
-      draw(shown);
-      if (shown !== target) {
+      const wanted = Math.min(layers.length - 1, Math.max(0, Math.round(-track.getBoundingClientRect().top / step())));
+      if (from < 0) from = to = wanted;
+      if (from === to && wanted !== to) {
+        to = wanted;
+        u = 0;
+        last = 0;
+      }
+      if (from !== to) {
+        const dt = last ? Math.min(50, now - last) : 16;
+        // Already scrolled on to another section: finish this one faster.
+        u = Math.min(1, u + (dt / DURATION) * (wanted === to ? 1 : 2));
+        if (u >= 1) from = to;
+      }
+      draw();
+      if (from !== to || wanted !== to) {
         last = now;
         frame = requestAnimationFrame(update);
       } else last = 0;
@@ -117,16 +146,25 @@ export function Exploded({ layers }: { layers: Layer[] }) {
       const i = plates.findIndex((p) => p.contains(e.target as Node));
       if (i >= 0 && plates[i].dataset.rest !== "true") go(i, "instant");
     };
+    const size = () => {
+      track.style.setProperty("--step", `${pacing() * 100}svh`);
+      document.documentElement.toggleAttribute("data-snap", query.matches);
+      track.style.height = query.matches ? `calc(${(layers.length - 1) * pacing() * 100}svh + 100svh)` : "";
+    };
+    const onResize = () => {
+      size();
+      onScroll();
+    };
     const setMode = () => {
       if (query.matches) {
         track.dataset.mode = "3d";
-        track.style.height = `calc(${(layers.length - 1) * STEP * 100}svh + 100svh)`;
+        size();
         onScroll();
       } else {
-        shown = -1;
+        from = to = -1;
         document.documentElement.removeAttribute("data-dark");
         delete track.dataset.mode;
-        track.style.height = "";
+        size();
         rig.style.transform = "";
         [dim, ghost, ...plates, ...parts.flatMap((q) => [q.content, q.cover, q.icon, q.name])].forEach((e) =>
           e.removeAttribute("style"),
@@ -140,14 +178,15 @@ export function Exploded({ layers }: { layers: Layer[] }) {
 
     query.addEventListener("change", setMode);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
     document.addEventListener("click", onClick);
     track.addEventListener("focusin", onFocus);
     return () => {
       cancelAnimationFrame(frame);
+      document.documentElement.removeAttribute("data-snap");
       query.removeEventListener("change", setMode);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("click", onClick);
       track.removeEventListener("focusin", onFocus);
     };
@@ -155,6 +194,9 @@ export function Exploded({ layers }: { layers: Layer[] }) {
 
   return (
     <div ref={ref} className="exploded">
+      {layers.map((l, i) => (
+        <span key={l.id} className="snap" aria-hidden="true" style={{ top: `calc(${i} * var(--step))` }} />
+      ))}
       <div className="scene">
         <div className="dim" aria-hidden="true" />
         <p className="ghost caps" aria-hidden="true" />
