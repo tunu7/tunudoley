@@ -219,6 +219,7 @@ body {
 }
 .layer-cover,
 .layer-mark,
+.dim,
 .ghost,
 .ticks {
   display: none;
@@ -229,8 +230,14 @@ body {
   height: 100svh;
   overflow: hidden;
   perspective: 1800px;
-  --x: 0;
-  background: color-mix(in srgb, #111813 calc(var(--x) * 100%), var(--color-paper));
+}
+[data-mode="3d"] .dim {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: #111813;
+  opacity: 0;
+  will-change: opacity;
 }
 [data-mode="3d"] .ghost {
   display: block;
@@ -243,7 +250,8 @@ body {
   font-size: clamp(7rem, 25vw, 24rem);
   color: transparent;
   -webkit-text-stroke: 1px rgb(242 240 235 / 0.22);
-  opacity: var(--x);
+  opacity: 0;
+  will-change: transform, opacity;
   pointer-events: none;
 }
 [data-mode="3d"] .layer-mark {
@@ -270,7 +278,6 @@ body {
   transform-style: preserve-3d;
 }
 [data-mode="3d"] .layer {
-  --x: 0;
   position: absolute;
   inset: 0;
   min-height: 0;
@@ -287,6 +294,11 @@ body {
   overflow: hidden;
   pointer-events: auto;
 }
+/* Line drawings only animate on the section being read. */
+[data-mode="3d"] .layer:not([data-rest="true"]) :is(.spin, .trace, .pulse, .ray, .blink, .swing, .hero-art-layer, .hero-chip),
+[data-mode="3d"] .layer-mark * {
+  animation-play-state: paused;
+}
 [data-mode="3d"] .layer-content {
   display: flex;
   flex-direction: column;
@@ -296,7 +308,6 @@ body {
   padding: 1.5rem clamp(1.25rem, 4vw, 4rem);
   overflow-y: auto;
   scrollbar-width: none;
-  opacity: calc(1 - var(--x) * 3);
 }
 [data-mode="3d"] .layer-cover {
   position: absolute;
@@ -312,39 +323,29 @@ body {
   --glyph-bg: var(--color-forest);
   pointer-events: none;
   transform-style: preserve-3d;
-  opacity: clamp(0, calc(var(--x) * 2.2 - 0.3), 1);
+  opacity: 0;
   box-shadow: inset 0 0 0 1px rgb(242 240 235 / 0.22);
-  transition: box-shadow 0.4s ease;
 }
 [data-mode="3d"] .layer[data-active="true"] .layer-cover {
-  box-shadow:
-    inset 0 0 0 2px rgb(242 240 235 / 0.85),
-    0 0 90px rgb(190 214 160 / 0.35);
+  box-shadow: inset 0 0 0 2px rgb(242 240 235 / 0.85);
 }
 .layer-photo {
   border-radius: inherit;
   object-fit: cover;
-  filter: grayscale(1) contrast(1.1);
   opacity: 0.32;
-  transition:
-    opacity 0.4s ease,
-    filter 0.4s ease;
+  transition: opacity 0.4s ease;
 }
 .layer[data-active="true"] .layer-photo {
   opacity: 0.6;
-  filter: grayscale(0.55) contrast(1.05);
 }
 .layer-icon {
   position: relative;
   width: auto;
   height: 52%;
   max-width: 70%;
-  transform: translateZ(calc(var(--x) * var(--x) * 130px));
-  filter: drop-shadow(0 0 14px rgb(242 240 235 / 0.35));
 }
 .layer-name {
   position: relative;
-  transform: translateZ(calc(var(--x) * var(--x) * 70px));
   display: flex;
   gap: 1em;
   font-family: var(--font-geist-mono);
@@ -365,16 +366,23 @@ body {
   font-family: var(--font-geist-mono);
   font-size: 10px;
   letter-spacing: 0.2em;
-  color: color-mix(in srgb, color-mix(in srgb, var(--color-paper) calc(var(--x) * 100%), var(--color-ink)) 45%, transparent);
+  color: rgb(26 25 22 / 0.4);
   border-radius: 999px;
   transition:
     color 0.3s ease,
     background-color 0.3s ease;
 }
 .ticks a:hover {
-  color: color-mix(in srgb, var(--color-paper) calc(var(--x) * 100%), var(--color-ink));
+  color: var(--color-ink);
 }
-.ticks a[data-active="true"] {
+html[data-dark] .ticks a {
+  color: rgb(242 240 235 / 0.5);
+}
+html[data-dark] .ticks a:hover {
+  color: var(--color-paper);
+}
+.ticks a[data-active="true"],
+html[data-dark] .ticks a[data-active="true"] {
   background: var(--color-forest);
   color: var(--color-paper);
 }

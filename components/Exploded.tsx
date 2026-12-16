@@ -28,20 +28,26 @@ export function Exploded({ layers }: { layers: Layer[] }) {
     if (!track) return;
     const rig = track.querySelector<HTMLElement>(".rig")!;
     const plates = Array.from(track.querySelectorAll<HTMLElement>(".layer"));
-    const scene = track.querySelector<HTMLElement>(".scene")!;
     const ghost = track.querySelector<HTMLElement>(".ghost")!;
     const ticks = Array.from(track.querySelectorAll<HTMLElement>(".ticks a"));
     const query = window.matchMedia("(prefers-reduced-motion: no-preference) and (min-height: 560px)");
+    const dim = track.querySelector<HTMLElement>(".dim")!;
+    const parts = plates.map((p) => ({
+      content: p.querySelector<HTMLElement>(".layer-content")!,
+      cover: p.querySelector<HTMLElement>(".layer-cover")!,
+      icon: p.querySelector<SVGElement>(".layer-icon")!,
+      name: p.querySelector<HTMLElement>(".layer-name")!,
+    }));
     let frame = 0;
+    let shown = -1; // eased scroll position, in sections; -1 = not drawn yet
+    let last = 0;
 
     const step = () => window.innerHeight * STEP;
     const top = () => track.getBoundingClientRect().top + window.scrollY;
     const go = (i: number, behavior: ScrollBehavior) => window.scrollTo({ top: top() + i * step(), behavior });
 
-    const update = () => {
-      frame = 0;
-      if (!query.matches) return;
-      const raw = Math.min(layers.length - 1, Math.max(0, -track.getBoundingClientRect().top / step()));
+    // Everything written per frame is a transform or an opacity, so the compositor can do the work.
+    const draw = (raw: number) => {
       const k = Math.floor(raw);
       const s = smooth(clamp((raw - k - DWELL) / (1 - 2 * DWELL)));
       const f = k + s;
@@ -50,20 +56,46 @@ export function Exploded({ layers }: { layers: Layer[] }) {
       const gap = x * (phone ? 190 : 230);
       const near = Math.round(f);
 
-      scene.style.setProperty("--x", x.toFixed(3));
-      ghost.textContent = layers[Math.min(layers.length - 1, k + 1)].label;
+      dim.style.opacity = x.toFixed(3);
+      const label = layers[Math.min(layers.length - 1, k + 1)].label;
+      if (ghost.textContent !== label) ghost.textContent = label;
+      ghost.style.opacity = x.toFixed(3);
       ghost.style.transform = `translateX(${((0.5 - s) * 30).toFixed(2)}%)`;
+      document.documentElement.toggleAttribute("data-dark", x > 0.5);
       rig.style.transform = `scale(${1 - x * (phone ? 0.42 : 0.56)}) rotateX(${x * 56}deg) rotateZ(${x * -38}deg)`;
       plates.forEach((p, i) => {
         const d = i - f;
         const a = Math.abs(d);
+        const opacity = a < 0.001 ? 1 : x * clamp(3.6 - a) + (1 - x) * clamp(1 - a * 2);
+        p.style.visibility = opacity < 0.005 ? "hidden" : "visible";
+        p.style.opacity = opacity.toFixed(3);
         p.style.transform = `translateZ(${(-d * gap).toFixed(1)}px) rotateZ(${(d * x * 11).toFixed(2)}deg)`;
-        p.style.opacity = (a < 0.001 ? 1 : x * clamp(3.6 - a) + (1 - x) * clamp(1 - a * 2)).toFixed(3);
-        p.style.setProperty("--x", x.toFixed(3));
-        p.dataset.active = String(i === near);
-        p.dataset.rest = String(i === near && x < 0.04);
+        const { content, cover, icon, name } = parts[i];
+        content.style.opacity = clamp(1 - x * 3).toFixed(3);
+        cover.style.opacity = clamp(x * 2.2 - 0.3).toFixed(3);
+        icon.style.transform = `translateZ(${(x * x * 130).toFixed(1)}px)`;
+        name.style.transform = `translateZ(${(x * x * 70).toFixed(1)}px)`;
+        const active = String(i === near);
+        const rest = String(i === near && x < 0.04);
+        if (p.dataset.active !== active) p.dataset.active = active;
+        if (p.dataset.rest !== rest) p.dataset.rest = rest;
+        if (ticks[i].dataset.active !== active) ticks[i].dataset.active = active;
       });
-      ticks.forEach((t, i) => (t.dataset.active = String(i === near)));
+    };
+
+    const update = (now: number) => {
+      frame = 0;
+      if (!query.matches) return;
+      const target = Math.min(layers.length - 1, Math.max(0, -track.getBoundingClientRect().top / step()));
+      // Ease towards the scroll position, so a notched mouse wheel doesn't make the stack jump.
+      const dt = last ? Math.min(64, now - last) : 16;
+      shown = shown < 0 || Math.abs(target - shown) > 1.5 ? target : shown + (target - shown) * (1 - Math.exp(-dt / 55));
+      if (Math.abs(target - shown) < 0.0005) shown = target;
+      draw(shown);
+      if (shown !== target) {
+        last = now;
+        frame = requestAnimationFrame(update);
+      } else last = 0;
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -89,13 +121,16 @@ export function Exploded({ layers }: { layers: Layer[] }) {
       if (query.matches) {
         track.dataset.mode = "3d";
         track.style.height = `calc(${(layers.length - 1) * STEP * 100}svh + 100svh)`;
-        update();
+        onScroll();
       } else {
+        shown = -1;
+        document.documentElement.removeAttribute("data-dark");
         delete track.dataset.mode;
         track.style.height = "";
         rig.style.transform = "";
-        scene.removeAttribute("style");
-        plates.forEach((p) => p.removeAttribute("style"));
+        [dim, ghost, ...plates, ...parts.flatMap((q) => [q.content, q.cover, q.icon, q.name])].forEach((e) =>
+          e.removeAttribute("style"),
+        );
       }
     };
 
@@ -121,6 +156,7 @@ export function Exploded({ layers }: { layers: Layer[] }) {
   return (
     <div ref={ref} className="exploded">
       <div className="scene">
+        <div className="dim" aria-hidden="true" />
         <p className="ghost caps" aria-hidden="true" />
         <div className="rig">
           {layers.map((l, i) => {
@@ -130,7 +166,7 @@ export function Exploded({ layers }: { layers: Layer[] }) {
                 <Icon className="layer-mark" />
                 <div className="layer-content">{l.content}</div>
                 <div className="layer-cover" aria-hidden="true">
-                  <Image src={l.photo} alt="" fill sizes="(min-width: 768px) 40rem, 90vw" className="layer-photo" />
+                  <Image src={l.photo} alt="" fill unoptimized loading="eager" fetchPriority="low" className="layer-photo" />
                   <Icon className="layer-icon" />
                   <span className="layer-name">
                     <span>0{i + 1}</span>

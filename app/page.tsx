@@ -1,5 +1,5 @@
 import { founder, principles, services, ventures } from "@/data/portfolio";
-import { img, credits } from "@/lib/images";
+import { credits, layerImg } from "@/lib/images";
 import { Nav } from "@/components/Nav";
 import { Preloader } from "@/components/Preloader";
 import { Exploded } from "@/components/Exploded";
@@ -99,7 +99,7 @@ export default function HomePage() {
       id: "top",
       label: "Founder",
       icon: "Atom" as const,
-      photo: img.hero,
+      photo: layerImg.hero,
       content: (
         <div className="hero-in grid w-full items-center gap-7 md:grid-cols-[1.2fr_1fr] md:gap-8">
           <div className="order-last text-center md:order-first md:text-left">
@@ -124,7 +124,7 @@ export default function HomePage() {
       id: "about",
       label: "Manifesto",
       icon: "Code" as const,
-      photo: img.code,
+      photo: layerImg.code,
       content: (
         <div className="mx-auto max-w-4xl">
           <Part n="02" name="Manifesto" />
@@ -143,7 +143,7 @@ export default function HomePage() {
       id: "ventures",
       label: "The work",
       icon: "Network" as const,
-      photo: img.quantum,
+      photo: layerImg.quantum,
       content: (
         <div className="mx-auto max-w-3xl">
           <Part n="03" name="The work" />
@@ -161,7 +161,7 @@ export default function HomePage() {
       id: "work",
       label: "Work with me",
       icon: "Chip" as const,
-      photo: img.corridor,
+      photo: layerImg.corridor,
       content: (
         <div className="mx-auto max-w-3xl">
           <Part n="04" name="Work with me" />
@@ -183,7 +183,7 @@ export default function HomePage() {
       id: "principles",
       label: "Rules",
       icon: "Prism" as const,
-      photo: img.array,
+      photo: layerImg.array,
       content: (
         <div className="mx-auto max-w-5xl">
           <Part n="05" name="How I work" />
@@ -205,7 +205,7 @@ export default function HomePage() {
       id: "contact",
       label: "Contact",
       icon: "Orbit" as const,
-      photo: img.nebula,
+      photo: layerImg.nebula,
       content: (
         <div className="mx-auto flex w-full max-w-lg flex-col items-center">
           <div className="flex w-full flex-col items-center rounded-t-[999px] rounded-b-[14px] bg-forest px-6 pb-8 pt-12 text-center text-paper sm:px-12">

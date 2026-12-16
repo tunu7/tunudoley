@@ -1,3 +1,9 @@
+import heroLayer from "@/assets/images/layers/hero.jpg";
+import codeLayer from "@/assets/images/layers/code.jpg";
+import quantumLayer from "@/assets/images/layers/quantum.jpg";
+import corridorLayer from "@/assets/images/layers/corridor.jpg";
+import arrayLayer from "@/assets/images/layers/array.jpg";
+import nebulaLayer from "@/assets/images/layers/nebula.jpg";
 import quantum from "@/assets/images/quantum.jpg";
 import nebula from "@/assets/images/nebula.jpg";
 import corridor from "@/assets/images/corridor.jpg";
@@ -29,3 +35,13 @@ export const credits: { what: string; who: string; license: string; href: string
   { what: "Nuclear physics, Trieste", who: "Dominique Roger / UNESCO", license: "CC BY-SA 3.0 IGO", href: "https://commons.wikimedia.org/wiki/File%3ANuclear_physics%2C_Trieste_-_UNESCO_-_PHOTO0000001737_0001.tiff" },
   { what: "Rear of rack at NERSC", who: "Derrick Coetzee", license: "CC0", href: "https://commons.wikimedia.org/wiki/File%3ARear_of_rack_at_NERSC_data_center_-_closeup.jpg" },
 ];
+
+/* Small, pre-tinted copies for the exploded layers, so the browser never filters them live. */
+export const layerImg = {
+  hero: heroLayer,
+  code: codeLayer,
+  quantum: quantumLayer,
+  corridor: corridorLayer,
+  array: arrayLayer,
+  nebula: nebulaLayer,
+};
