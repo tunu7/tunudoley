@@ -7,19 +7,16 @@ import { useScrollVar } from "./useScrollVar";
 
 type Token = string | { photo: StaticImageData; alt: string };
 
-/* The about copy, word by word, with small photographs set into the line like editorial inline art. */
-const TEXT: Token[] = [
-  "Some people pitch. I'd rather ship. I write the code,",
+/* Small photographs set between the four lines of copy, like editorial inline art. */
+const PHOTOS = [
   { photo: img.code, alt: "Code on a monitor" },
-  "talk to the users",
   { photo: img.blackboard, alt: "A discussion at a blackboard" },
-  "and fix the thing at 2am,",
   { photo: img.racks, alt: "Server rack status lights" },
-  "because that's how you actually find out what works.",
 ];
 
 /** Words light up in reading order as the paragraph crosses the screen. */
-export function Manifesto() {
+export function Manifesto({ lines }: { lines: readonly string[] }) {
+  const TEXT: Token[] = lines.flatMap((line, i) => (PHOTOS[i] ? [line, PHOTOS[i]] : [line]));
   const ref = useRef<HTMLParagraphElement>(null);
   useScrollVar(ref, "through", { start: 0.9, end: 0.2 });
 

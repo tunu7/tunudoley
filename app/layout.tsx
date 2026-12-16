@@ -2,6 +2,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { founder } from "@/data/portfolio";
+import { getContent } from "@/lib/content";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -30,80 +31,42 @@ export const viewport: Viewport = {
 };
 
 const siteUrl = founder.website;
-const description =
-  "Tunu Doley is a founder building an AI company, and takes on a few paid projects: AI features and agents, zero-to-one products, and technical direction.";
-const shareDescription =
-  "Founder building AI that actually works, and helping a few teams ship theirs.";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-
-  title: {
-    default: "Tunu Doley | Founder Building in AI",
-    template: "%s | Tunu Doley",
-  },
-
-  description,
-
-  applicationName: "Tunu Doley Portfolio",
-
-  keywords: [
-    "Tunu Doley",
-    "Tunu Doley founder",
-    "Tunu Doley India",
-    "Tunu Doley AI",
-    "AI founder India",
-    "AI startup founder",
-    "technology entrepreneur",
-    "AI product engineer",
-    "AI agents",
-    "MVP development",
-    "technical advisor",
-  ],
-
-  authors: [
-    {
-      name: "Tunu Doley",
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = await getContent();
+  return {
+    metadataBase: new URL(siteUrl),
+    title: { default: seo.title, template: "%s | Tunu Doley" },
+    description: seo.description,
+    applicationName: "Tunu Doley Portfolio",
+    keywords: founder.keywords,
+    authors: [{ name: founder.name, url: siteUrl }],
+    creator: founder.name,
+    publisher: founder.name,
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
       url: siteUrl,
+      siteName: founder.name,
+      title: seo.title,
+      description: seo.shareDescription,
     },
-  ],
-
-  creator: "Tunu Doley",
-  publisher: "Tunu Doley",
-
-  alternates: {
-    canonical: "/",
-  },
-
-  openGraph: {
-    type: "website",
-    locale: "en_IN",
-    url: siteUrl,
-    siteName: "Tunu Doley",
-    title: "Tunu Doley | Founder Building in AI",
-    description: shareDescription,
-  },
-
-  twitter: {
-    card: "summary_large_image",
-    title: "Tunu Doley | Founder Building in AI",
-    description: shareDescription,
-  },
-
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
+    twitter: { card: "summary_large_image", title: seo.title, description: seo.shareDescription },
+    robots: {
       index: true,
       follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-      "max-video-preview": -1,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
     },
-  },
-
-  category: "technology",
-};
+    category: "technology",
+  };
+}
 
 export default function RootLayout({
   children,

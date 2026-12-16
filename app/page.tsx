@@ -1,4 +1,6 @@
-import { founder, principles, services, ventures } from "@/data/portfolio";
+import { founder } from "@/data/portfolio";
+import { getContent } from "@/lib/content";
+import { Track } from "@/components/Track";
 import { credits, layerImg } from "@/lib/images";
 import { Nav } from "@/components/Nav";
 import { Preloader } from "@/components/Preloader";
@@ -27,7 +29,7 @@ function Parts({ group, items }: { group: string; items: { title: string; meta: 
       {items.map((it, i) => {
         const Icon = glyphs[it.icon];
         return (
-          <details key={it.title} name={group} open={i === 0} className="fold">
+          <details key={i} name={group} open={i === 0} className="fold">
             <summary>
               <span className="fold-mark arch">
                 <Icon className="size-9" />
@@ -46,7 +48,8 @@ function Parts({ group, items }: { group: string; items: { title: string; meta: 
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const c = await getContent();
   const site = founder.website;
   const personId = `${site}/#person`;
   const jsonLd = {
@@ -64,7 +67,7 @@ export default function HomePage() {
         "@type": "ProfilePage",
         "@id": `${site}/#profile`,
         url: site,
-        name: `${founder.name} | Founder Building in AI`,
+        name: c.seo.title,
         isPartOf: { "@id": `${site}/#website` },
         mainEntity: { "@id": personId },
       },
@@ -73,9 +76,9 @@ export default function HomePage() {
         "@id": personId,
         name: founder.name,
         url: site,
-        email: `mailto:${founder.email}`,
+        email: `mailto:${c.contact.email}`,
         jobTitle: "Founder",
-        description: founder.description,
+        description: c.seo.description,
         address: { "@type": "PostalAddress", addressCountry: "IN" },
         knowsAbout: [
           "Artificial Intelligence",
@@ -85,7 +88,7 @@ export default function HomePage() {
           "Software Engineering",
           "Technical Strategy",
         ],
-        makesOffer: services.map((service) => ({
+        makesOffer: c.work.items.map((service) => ({
           "@type": "Offer",
           itemOffered: { "@type": "Service", name: service.title, description: service.body },
         })),
@@ -104,7 +107,7 @@ export default function HomePage() {
         <div className="hero-in grid w-full items-center gap-7 md:grid-cols-[1.2fr_1fr] md:gap-8">
           <div className="order-last text-center md:order-first md:text-left">
             <p className="label text-ink/55">
-              {founder.role} · {founder.location}
+              {c.hero.role} · {c.hero.location}
             </p>
             <h1 className="caps mt-5 text-[clamp(3.7rem,11vw,11rem)]">
               Tunu
@@ -112,7 +115,7 @@ export default function HomePage() {
               Doley
             </h1>
             <p className="display mt-6 text-[clamp(1.7rem,2.6vw,2.6rem)]">
-              I build AI that <em className="scribble">actually</em> works.
+              {c.hero.before} <em className="scribble">{c.hero.emphasis}</em> {c.hero.after}
             </p>
             <p className="label mt-7 text-ink/55">Scroll to take it apart ↓</p>
           </div>
@@ -130,11 +133,10 @@ export default function HomePage() {
           <Part n="02" name="Manifesto" />
           <h2 className="sr-only">Manifesto</h2>
           <div className="mt-7 [&_.manifesto]:text-[clamp(1.9rem,4.3vw,4.2rem)]">
-            <Manifesto />
+            <Manifesto lines={c.manifesto.lines} />
           </div>
           <p className="mt-7 max-w-xl leading-relaxed text-ink/65">
-            AI just opened up a whole new pile of hard problems worth solving. So I&apos;m building a company
-            around it, and I bring the same hands-on habit to every client project.
+            {c.manifesto.body}
           </p>
         </div>
       ),
@@ -148,11 +150,11 @@ export default function HomePage() {
         <div className="mx-auto max-w-3xl">
           <Part n="03" name="The work" />
           <h2 className={h2}>
-            Where my <em>hours go.</em>
+            {c.ventures.heading} <em>{c.ventures.emphasis}</em>
           </h2>
           <Parts
             group="ventures"
-            items={ventures.map((v, i) => ({ title: v.name, meta: v.status, body: v.description, icon: VENTURE_ART[i] }))}
+            items={c.ventures.items.map((v, i) => ({ title: v.name, meta: v.status, body: v.description, icon: VENTURE_ART[i % VENTURE_ART.length] }))}
           />
         </div>
       ),
@@ -166,15 +168,14 @@ export default function HomePage() {
         <div className="mx-auto max-w-3xl">
           <Part n="04" name="Work with me" />
           <h2 className={h2}>
-            Got a hard problem? <em>Good.</em>
+            {c.work.heading} <em>{c.work.emphasis}</em>
           </h2>
           <p className="mt-4 max-w-xl leading-relaxed text-ink/65">
-            Your roadmap says &ldquo;add AI&rdquo;. Your team is stretched. A few projects at a time, full
-            attention on each.
+            {c.work.intro}
           </p>
           <Parts
             group="services"
-            items={services.map((v, i) => ({ title: v.title, meta: `Service 0${i + 1}`, body: v.body, icon: SERVICE_ART[i] }))}
+            items={c.work.items.map((v, i) => ({ title: v.title, meta: `Service 0${i + 1}`, body: v.body, icon: SERVICE_ART[i % SERVICE_ART.length] }))}
           />
         </div>
       ),
@@ -188,11 +189,11 @@ export default function HomePage() {
         <div className="mx-auto max-w-5xl">
           <Part n="05" name="How I work" />
           <h2 className={h2}>
-            The rules <em>I don&apos;t break.</em>
+            {c.rules.heading} <em>{c.rules.emphasis}</em>
           </h2>
           <ol className="mt-6 grid border-t border-ink md:grid-cols-2 md:gap-x-12 lg:mt-10">
-            {principles.map((rule, i) => (
-              <li key={rule} className="flex items-baseline gap-4 border-b border-line py-2.5 md:py-5">
+            {c.rules.items.map((rule, i) => (
+              <li key={i} className="flex items-baseline gap-4 border-b border-line py-2.5 md:py-5">
                 <span className="label w-6 flex-none tabular-nums text-ink/45">{String(i + 1).padStart(2, "0")}</span>
                 <p className="display text-[clamp(1.3rem,2.1vw,2.1rem)]">{rule}</p>
               </li>
@@ -211,14 +212,14 @@ export default function HomePage() {
           <div className="flex w-full flex-col items-center rounded-t-[999px] rounded-b-[14px] bg-forest px-6 pb-8 pt-12 text-center text-paper sm:px-12">
             <Atom className="size-16 text-paper/70 sm:size-20" />
             <h2 className="display mt-5 text-[clamp(2.2rem,3.8vw,3.8rem)]">
-              Let&apos;s talk <em>about your project.</em>
+              {c.contact.heading} <em>{c.contact.emphasis}</em>
             </h2>
-            <p className="mb-6 mt-4 text-paper/65">Short emails get the fastest replies.</p>
-            <CopyEmail email={founder.email} />
+            <p className="mb-6 mt-4 text-paper/65">{c.contact.note}</p>
+            <CopyEmail email={c.contact.email} />
           </div>
           <footer className="label mt-6 w-full space-y-2 text-center text-ink/45">
             <p>
-              © {new Date().getFullYear()} {founder.name} · {founder.headline}
+              © {new Date().getFullYear()} {founder.name} · {c.contact.footer}
             </p>
             <details>
               <summary className="cursor-pointer list-none hover:text-ink/75">Photo credits +</summary>
@@ -246,6 +247,7 @@ export default function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
+      <Track />
       <Preloader />
       <Nav />
 
