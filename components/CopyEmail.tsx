@@ -16,7 +16,7 @@ export function CopyEmail({ email }: { email: string }) {
   };
 
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row sm:gap-7">
+    <div className="flex w-full flex-col items-center gap-5">
       <button type="button" onClick={copy} className="pill" aria-live="polite">
         <span className="truncate">{copied ? "Copied to clipboard ✓" : email}</span>
         <span className="label shrink-0">{copied ? "" : "Copy"}</span>
