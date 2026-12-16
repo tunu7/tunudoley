@@ -33,7 +33,7 @@ export function Manifesto() {
           className="manifesto-word manifesto-photo relative mx-[0.12em] inline-block h-[0.78em] w-[1.5em] overflow-hidden rounded-full align-baseline"
           style={{ "--w": idx } as React.CSSProperties}
         >
-          <Image src={t.photo} alt={t.alt} fill sizes="8rem" placeholder="blur" className="object-cover" />
+          <Image src={t.photo} alt={t.alt} fill sizes="8rem" placeholder="blur" className="object-cover grayscale" />
         </span>
       );
     }
