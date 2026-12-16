@@ -5,7 +5,7 @@ export const founder = {
   email: "tunudoley7@gmail.com",
   website: "https://tunudoley.in",
   description:
-    "Tunu Doley is a tech entrepreneur from Itanagar, India. Founder of Himverse.AI, an AI-powered travel-tech platform for the Himalayan region, and co-founder of YourSocialWing.",
+    "Tunu Doley is a tech entrepreneur from Itanagar, India. Founder of Himverse.AI, an AI-powered travel-tech platform for the Himalayan region, Also building with Siang Origin Technologies.",
   shortDescription: "Tech entrepreneur from Itanagar. Building Himverse.AI, AI-powered travel for the Himalayas.",
   keywords: [
     "Tunu Doley",
@@ -17,6 +17,6 @@ export const founder = {
     "startup founder Itanagar",
     "AI travel tech",
     "Himalayan travel",
-    "YourSocialWing",
+    "Siang Origin Technologies",
   ],
 };

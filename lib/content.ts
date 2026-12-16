@@ -57,10 +57,7 @@ export const defaults: Content = {
     heading: "How I",
     emphasis: "got here.",
     items: [
-      { when: "2020 – 24", role: "B.Sc. Physics", place: "Dera Natung Government College, Itanagar", body: "Learned to take a problem apart until only the true bits are left. I still debug like that." },
-      { when: "2023 – 24", role: "Sales", place: "Miam Horizon", body: "Found the leads, had the conversations, closed the deals. Learned that nothing exists until somebody buys it." },
-      { when: "2024 – now", role: "Co-founder", place: "YourSocialWing", body: "Websites, mobile apps, digital marketing and custom tech for businesses. I ran sales and partnerships, managed creators, and took clients from first requirement to delivery." },
-      { when: "2026", role: "Technical Manager", place: "NortheastPSC", body: "Ran technical development, implementation and delivery, turning what the business needed into software that did it. Then left to build my own thing full tilt." },
+      { when: "2024 – now", role: "Siang Origin", place: "Technologies, Itanagar", body: "Mobile apps, websites, AI agents, workflow automation and digital marketing, under one roof. For businesses across the Northeast, and founders and brands well beyond it." },
       { when: "2026 – now", role: "Founder", place: "Himverse.AI", body: "Everything above, pointed at one problem: product, technology, business model, go-to-market, partnerships and the MVP." },
     ],
   },
