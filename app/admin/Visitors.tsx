@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 
-const SECTIONS = ["Founder", "Manifesto", "The work", "Work with me", "Rules", "Contact"];
+const SECTIONS = ["Home", "Himverse", "Journey", "Contact"];
 const regions = new Intl.DisplayNames(["en"], { type: "region" });
 const countryName = (code: string) => {
   try {
@@ -47,7 +47,7 @@ type Row = { name: string; n: number };
 function Bars({ title, rows, of }: { title: string; rows: Row[]; of?: number }) {
   const max = of ?? Math.max(1, ...rows.map((r) => r.n));
   return (
-    <section className="rounded-2xl border border-line bg-[#faf9f6] p-5 sm:p-6">
+    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
       <h2 className="display text-2xl">{title}</h2>
       {rows.length ? (
         <ul className="mt-4 space-y-3">
@@ -95,7 +95,7 @@ export async function Visitors() {
         ))}
       </div>
 
-      <section className="rounded-2xl border border-line bg-[#faf9f6] p-5 sm:p-6">
+      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
         <h2 className="display text-2xl">Page views, last 30 days</h2>
         <div className="mt-6 flex h-36 items-end gap-1">
           {days.map((d) => (

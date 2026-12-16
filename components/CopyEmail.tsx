@@ -22,7 +22,7 @@ export function CopyEmail({ email }: { email: string }) {
         <span className="label shrink-0">{copied ? "" : "Copy"}</span>
       </button>
       <a href={`mailto:${email}`} className="label link-line whitespace-nowrap text-paper">
-        Write to me ↗
+        Or open your mail app ↗
       </a>
     </div>
   );

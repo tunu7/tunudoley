@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Tunu Doley | Founder Building in AI",
+    name: "Tunu Doley | Tech Entrepreneur",
     short_name: "Tunu Doley",
     description:
-      "Tunu Doley is a founder building an AI company, and takes on a few interesting tech projects.",
+      "Tunu Doley is a tech entrepreneur from Itanagar, building Himverse.AI.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f2f0eb",
-    theme_color: "#f2f0eb",
+    background_color: "#060607",
+    theme_color: "#060607",
     icons: [
       {
         src: "/icon.svg",

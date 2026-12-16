@@ -1,20 +1,22 @@
 import { Clock } from "./Clock";
+import { Mark } from "./Mark";
 
 const LINKS = [
-  { href: "#about", label: "About" },
-  { href: "#ventures", label: "The work" },
-  { href: "#work", label: "Work with me" },
-  { href: "#principles", label: "Rules" },
+  { href: "#startup", label: "Himverse" },
+  { href: "#journey", label: "Journey" },
+  { href: "#contact", label: "Contact" },
 ];
 
-/* Ink on paper; turns to paper while the exploded view darkens the page (html[data-dark]). */
 export function Nav() {
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-5 text-ink transition-colors duration-300 [html[data-dark]_&]:text-paper sm:px-8 lg:px-12">
+    <header className="fixed inset-x-0 top-0 z-50 px-5 text-ink mix-blend-difference sm:px-8 lg:px-12">
       <div className="flex h-20 items-center justify-between gap-4">
-        <a href="#top" className="flex flex-col leading-none">
-          <span className="font-serif text-[1.7rem] tracking-tight">Tunu Doley</span>
-          <span className="label mt-1 text-[8.5px] opacity-60">Tech Entrepreneur</span>
+        <a href="#top" className="flex items-center gap-3 leading-none">
+          <Mark className="size-9" />
+          <span className="flex flex-col">
+            <span className="caps text-[1.35rem] tracking-[0.04em]">Tunu Doley</span>
+            <span className="label mt-1 text-[8.5px] opacity-60">Tech Entrepreneur</span>
+          </span>
         </a>
 
         <nav aria-label="Main navigation" className="label hidden items-center gap-9 lg:flex">
@@ -30,7 +32,7 @@ export function Nav() {
             <Clock />
           </span>
           <a href="#contact" className="link-line flex items-center gap-2">
-            Let&apos;s talk <span aria-hidden="true">↗</span>
+            Get in touch <span aria-hidden="true">↗</span>
           </a>
         </div>
       </div>

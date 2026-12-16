@@ -1,50 +1,22 @@
 import { founder } from "@/data/portfolio";
 import { getContent } from "@/lib/content";
 import { Track } from "@/components/Track";
-import { credits, layerImg } from "@/lib/images";
+import { Drip } from "@/components/Drip";
 import { Nav } from "@/components/Nav";
 import { Preloader } from "@/components/Preloader";
-import { Exploded } from "@/components/Exploded";
 import { HeroArt } from "@/components/HeroArt";
-import { Manifesto } from "@/components/Manifesto";
+import { Summits } from "@/components/Summits";
 import { CopyEmail } from "@/components/CopyEmail";
-import { Atom, glyphs, type GlyphName } from "@/components/Glyphs";
 
-const VENTURE_ART: GlyphName[] = ["Atom", "Orbit", "Wave"];
-const SERVICE_ART: GlyphName[] = ["Network", "Chip", "Prism"];
+const isLink = (url: string) => url.startsWith("https://");
 
-function Part({ n, name }: { n: string; name: string }) {
+function Kicker({ n, name }: { n: string; name: string }) {
   return (
-    <p className="label flex items-center gap-4 text-ink/50">
-      <span>Part {n}</span>
+    <p className="label flex items-center gap-4 opacity-55">
+      <span>{n}</span>
       <span className="rule" />
       <span>{name}</span>
     </p>
-  );
-}
-
-function Parts({ group, items }: { group: string; items: { title: string; meta: string; body: string; icon: GlyphName }[] }) {
-  return (
-    <div className="mt-6 border-t border-ink lg:mt-8">
-      {items.map((it, i) => {
-        const Icon = glyphs[it.icon];
-        return (
-          <details key={i} name={group} open={i === 0} className="fold">
-            <summary>
-              <span className="fold-mark arch">
-                <Icon className="size-9" />
-              </span>
-              <span>
-                <span className="label block text-ink/45">{it.meta}</span>
-                <h3 className="display mt-1 text-[clamp(1.7rem,2.5vw,2.5rem)]">{it.title}</h3>
-              </span>
-              <span aria-hidden="true" className="fold-plus">+</span>
-            </summary>
-            <p className="max-w-lg pb-6 pl-[4.75rem] leading-relaxed text-ink/65">{it.body}</p>
-          </details>
-        );
-      })}
-    </div>
   );
 }
 
@@ -77,168 +49,18 @@ export default async function HomePage() {
         name: founder.name,
         url: site,
         email: `mailto:${c.contact.email}`,
-        jobTitle: "Founder",
+        jobTitle: c.hero.role,
         description: c.seo.description,
-        address: { "@type": "PostalAddress", addressCountry: "IN" },
-        knowsAbout: [
-          "Artificial Intelligence",
-          "AI Agents",
-          "Technology Entrepreneurship",
-          "Product Development",
-          "Software Engineering",
-          "Technical Strategy",
-        ],
-        makesOffer: c.work.items.map((service) => ({
-          "@type": "Offer",
-          itemOffered: { "@type": "Service", name: service.title, description: service.body },
-        })),
+        address: { "@type": "PostalAddress", addressLocality: "Itanagar", addressRegion: "Arunachal Pradesh", addressCountry: "IN" },
+        sameAs: [c.contact.linkedin, c.contact.github].filter(isLink),
+        alumniOf: "Dera Natung Government College",
+        knowsAbout: ["Technology Entrepreneurship", "Artificial Intelligence", "Travel Technology", "Product Development", "Sales", "Digital Marketing"],
       },
     ],
   };
 
-  const h2 = "display mt-4 text-[clamp(2.3rem,5vw,4.6rem)]";
-  const layers = [
-    {
-      id: "top",
-      label: "Founder",
-      icon: "Atom" as const,
-      photo: layerImg.hero,
-      content: (
-        <div className="hero-in grid w-full items-center gap-7 md:grid-cols-[1.2fr_1fr] md:gap-8">
-          <div className="order-last text-center md:order-first md:text-left">
-            <p className="label text-ink/55">
-              {c.hero.role} · {c.hero.location}
-            </p>
-            <h1 className="caps mt-5 text-[clamp(3.7rem,11vw,11rem)]">
-              Tunu
-              <br />
-              Doley
-            </h1>
-            <p className="display mt-6 text-[clamp(1.7rem,2.6vw,2.6rem)]">
-              {c.hero.before} <em className="scribble">{c.hero.emphasis}</em> {c.hero.after}
-            </p>
-            <p className="label mt-7 text-ink/55">Scroll to take it apart ↓</p>
-          </div>
-          <HeroArt />
-        </div>
-      ),
-    },
-    {
-      id: "about",
-      label: "Manifesto",
-      icon: "Code" as const,
-      photo: layerImg.code,
-      content: (
-        <div className="mx-auto max-w-4xl">
-          <Part n="02" name="Manifesto" />
-          <h2 className="sr-only">Manifesto</h2>
-          <div className="mt-7 [&_.manifesto]:text-[clamp(1.9rem,4.3vw,4.2rem)]">
-            <Manifesto lines={c.manifesto.lines} />
-          </div>
-          <p className="mt-7 max-w-xl leading-relaxed text-ink/65">
-            {c.manifesto.body}
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "ventures",
-      label: "The work",
-      icon: "Network" as const,
-      photo: layerImg.quantum,
-      content: (
-        <div className="mx-auto max-w-3xl">
-          <Part n="03" name="The work" />
-          <h2 className={h2}>
-            {c.ventures.heading} <em>{c.ventures.emphasis}</em>
-          </h2>
-          <Parts
-            group="ventures"
-            items={c.ventures.items.map((v, i) => ({ title: v.name, meta: v.status, body: v.description, icon: VENTURE_ART[i % VENTURE_ART.length] }))}
-          />
-        </div>
-      ),
-    },
-    {
-      id: "work",
-      label: "Work with me",
-      icon: "Chip" as const,
-      photo: layerImg.corridor,
-      content: (
-        <div className="mx-auto max-w-3xl">
-          <Part n="04" name="Work with me" />
-          <h2 className={h2}>
-            {c.work.heading} <em>{c.work.emphasis}</em>
-          </h2>
-          <p className="mt-4 max-w-xl leading-relaxed text-ink/65">
-            {c.work.intro}
-          </p>
-          <Parts
-            group="services"
-            items={c.work.items.map((v, i) => ({ title: v.title, meta: `Service 0${i + 1}`, body: v.body, icon: SERVICE_ART[i % SERVICE_ART.length] }))}
-          />
-        </div>
-      ),
-    },
-    {
-      id: "principles",
-      label: "Rules",
-      icon: "Prism" as const,
-      photo: layerImg.array,
-      content: (
-        <div className="mx-auto max-w-5xl">
-          <Part n="05" name="How I work" />
-          <h2 className={h2}>
-            {c.rules.heading} <em>{c.rules.emphasis}</em>
-          </h2>
-          <ol className="mt-6 grid border-t border-ink md:grid-cols-2 md:gap-x-12 lg:mt-10">
-            {c.rules.items.map((rule, i) => (
-              <li key={i} className="flex items-baseline gap-4 border-b border-line py-2.5 md:py-5">
-                <span className="label w-6 flex-none tabular-nums text-ink/45">{String(i + 1).padStart(2, "0")}</span>
-                <p className="display text-[clamp(1.3rem,2.1vw,2.1rem)]">{rule}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      ),
-    },
-    {
-      id: "contact",
-      label: "Contact",
-      icon: "Orbit" as const,
-      photo: layerImg.nebula,
-      content: (
-        <div className="mx-auto flex w-full max-w-lg flex-col items-center">
-          <div className="flex w-full flex-col items-center rounded-t-[999px] rounded-b-[14px] bg-forest px-6 pb-8 pt-12 text-center text-paper sm:px-12">
-            <Atom className="size-16 text-paper/70 sm:size-20" />
-            <h2 className="display mt-5 text-[clamp(2.2rem,3.8vw,3.8rem)]">
-              {c.contact.heading} <em>{c.contact.emphasis}</em>
-            </h2>
-            <p className="mb-6 mt-4 text-paper/65">{c.contact.note}</p>
-            <CopyEmail email={c.contact.email} />
-          </div>
-          <footer className="label mt-6 w-full space-y-2 text-center text-ink/45">
-            <p>
-              © {new Date().getFullYear()} {founder.name} · {c.contact.footer}
-            </p>
-            <details>
-              <summary className="cursor-pointer list-none hover:text-ink/75">Photo credits +</summary>
-              <ul className="mt-3 space-y-1.5 normal-case tracking-normal">
-                {credits.map((c) => (
-                  <li key={c.href}>
-                    <a href={c.href} className="link-line" rel="noopener noreferrer" target="_blank">
-                      {c.what}
-                    </a>{" "}
-                    · {c.who} · {c.license}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </footer>
-        </div>
-      ),
-    },
-  ];
+  const h2 = "display reveal mt-6 max-w-6xl text-[clamp(3rem,9vw,9rem)] !leading-[0.95]";
+  const wrap = "mx-auto w-full max-w-[88rem] sm:px-3 lg:px-7";
 
   return (
     <>
@@ -251,8 +73,123 @@ export default async function HomePage() {
       <Preloader />
       <Nav />
 
-      <main>
-        <Exploded layers={layers} />
+      <main className="overflow-x-clip">
+        <section id="top" aria-label="Home" className="band-black relative flex min-h-svh flex-col justify-end pt-24">
+          <HeroArt className="absolute left-1/2 top-[8svh] w-[min(112vw,48svh)] -translate-x-1/2 md:left-auto md:right-[-6vw] md:top-[46%] md:w-[min(66vw,100svh)] md:-translate-x-0 md:-translate-y-1/2" />
+          <div className="hero-in relative px-5 sm:px-8 lg:px-12">
+            <p className="label opacity-60">
+              {c.hero.role} · {c.hero.location}
+            </p>
+            <h1 className="caps mt-4 text-[clamp(5.5rem,min(19vw,25svh),19rem)] !leading-[0.9]">
+              Tunu
+              <br />
+              Doley
+            </h1>
+            <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+              <p className="display max-w-2xl text-[clamp(1.6rem,2.7vw,2.8rem)] !leading-[1.08]">
+                {c.hero.before} <em className="scribble">{c.hero.emphasis}</em> {c.hero.after}
+              </p>
+              <a href="#startup" className="capsule self-start md:self-auto">
+                What I&apos;m building <span aria-hidden="true">↓</span>
+              </a>
+            </div>
+          </div>
+          <div className="tape mb-7 mt-10 md:mt-16" aria-hidden="true">
+            <div className="tape-run caps text-2xl tracking-[0.06em] md:text-3xl">
+              {[0, 1].map((half) => (
+                <span key={half}>
+                  {Array.from({ length: 4 }, () => `${c.hero.role}  ✦  Founder, ${c.startup.heading}${c.startup.emphasis}  ✦  ${c.hero.location}  ✦  `).join("")}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="startup" aria-label="Startup" className="band band-bone">
+          <Drip from="black" />
+          <div className={wrap}>
+            <Kicker n="02" name="What I'm building" />
+            <h2 className="display reveal mt-6 text-[clamp(3.6rem,15vw,15rem)] !leading-[0.9]">
+              {c.startup.heading}
+              <em>{c.startup.emphasis}</em>
+            </h2>
+            <div className="mt-8 grid gap-8 md:grid-cols-[1.4fr_0.6fr] md:items-end">
+              <p className="reveal max-w-2xl text-lg leading-relaxed opacity-75 md:text-xl">{c.startup.body}</p>
+              <div className="flex flex-col items-start gap-5 md:items-end">
+                <p className="label opacity-60">{c.startup.status}</p>
+                {isLink(c.startup.link) && (
+                  <a href={c.startup.link} target="_blank" rel="noopener noreferrer" className="capsule capsule-ink">
+                    {c.startup.linkLabel} <span aria-hidden="true">↗</span>
+                  </a>
+                )}
+              </div>
+            </div>
+            <Summits items={c.startup.items} />
+          </div>
+        </section>
+
+        <section id="journey" aria-label="Journey" className="band band-black">
+          <Drip from="bone" />
+          <div className={wrap}>
+            <Kicker n="03" name="Journey" />
+            <h2 className={h2}>
+              {c.journey.heading} <em>{c.journey.emphasis}</em>
+            </h2>
+            <ol className="mx-auto mt-16 max-w-4xl">
+              {c.journey.items.map((job, i) => (
+                <li key={i} className="chapter" style={{ "--i": i, "--tilt": `${[-1.6, 1.3, -0.9, 1.6, 0][i % 5]}deg` } as React.CSSProperties}>
+                  <div className="label flex justify-between gap-4 opacity-60">
+                    <span>{job.when}</span>
+                    <span>Chapter {String(i + 1).padStart(2, "0")}</span>
+                  </div>
+                  <h3 className="display mt-8 text-[clamp(2.4rem,6vw,5.4rem)] !leading-[0.95]">{job.role}</h3>
+                  <p className="mt-2 font-serif text-2xl italic md:text-3xl">{job.place}</p>
+                  <p className="mt-auto max-w-2xl pt-8 leading-relaxed opacity-70 md:text-lg">{job.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="contact" aria-label="Contact" className="band band-bone flex min-h-svh flex-col !pb-8">
+          <Drip from="black" />
+          <div className={`${wrap} my-auto grid items-center gap-6 md:grid-cols-[1.15fr_0.85fr]`}>
+            <div>
+              <Kicker n="04" name="Contact" />
+              <h2 className="display mt-6 text-[clamp(3.4rem,9vw,9rem)] !leading-[0.95]">
+                {c.contact.heading} <em>{c.contact.emphasis}</em>
+              </h2>
+              <p className="mt-8 max-w-lg text-lg leading-relaxed opacity-70">{c.contact.note}</p>
+              <p className="label mt-9 opacity-55">I want to…</p>
+              <ul className="label mt-4 flex max-w-xl flex-wrap gap-2.5">
+                {["Partner with Himverse", "Talk investment", "Get something built", "Say hello"].map((intent) => (
+                  <li key={intent}>
+                    <a className="intent inline-block" href={`mailto:${c.contact.email}?subject=${encodeURIComponent(intent)}`}>
+                      {intent}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-9 max-w-sm">
+                <CopyEmail email={c.contact.email} />
+              </div>
+            </div>
+            <HeroArt className="relative mx-auto w-full max-w-sm md:max-w-none" />
+          </div>
+          <footer className={`${wrap} label mt-16 flex flex-col gap-3 border-t border-paper/15 pt-6 opacity-65 sm:flex-row sm:justify-between`}>
+            <p>
+              © {new Date().getFullYear()} {founder.name} · {c.contact.footer}
+            </p>
+            <p className="flex gap-6">
+              {isLink(c.contact.linkedin) && (
+                <a href={c.contact.linkedin} className="link-line" target="_blank" rel="me noopener noreferrer">LinkedIn ↗</a>
+              )}
+              {isLink(c.contact.github) && (
+                <a href={c.contact.github} className="link-line" target="_blank" rel="me noopener noreferrer">GitHub ↗</a>
+              )}
+            </p>
+          </footer>
+        </section>
       </main>
     </>
   );

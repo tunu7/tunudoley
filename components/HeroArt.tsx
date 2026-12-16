@@ -1,63 +1,50 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { img } from "@/lib/images";
-import { Atom } from "./Glyphs";
+import { createLiquid } from "./symbiote";
 
-/** The brand arch, taken apart: four layers at different depths that turn with the pointer. */
-export function HeroArt() {
+/** The brand's living mark: a mass of black liquid that reaches for the pointer. */
+export function HeroArt({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !window.matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
+    if (!el) return;
+    const liquid = createLiquid(window.innerWidth < 768 ? 0.55 : 0.6);
+    if (!liquid) return;
+    el.appendChild(liquid.canvas);
+    el.dataset.live = "";
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
+    let visible = true;
     let x = 0, y = 0, tx = 0, ty = 0;
     const tick = () => {
-      x += (tx - x) * 0.07;
-      y += (ty - y) * 0.07;
-      el.style.setProperty("--mx", x.toFixed(3));
-      el.style.setProperty("--my", y.toFixed(3));
-      frame = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(tick) : 0;
+      x += (tx - x) * 0.06;
+      y += (ty - y) * 0.06;
+      if (visible && !document.hidden) liquid.draw(x, y);
+      frame = still ? 0 : requestAnimationFrame(tick);
     };
     const onMove = (e: PointerEvent) => {
-      tx = (e.clientX / window.innerWidth) * 2 - 1;
-      ty = (e.clientY / window.innerHeight) * 2 - 1;
-      if (!frame) frame = requestAnimationFrame(tick);
+      const r = el.getBoundingClientRect();
+      tx = (e.clientX - r.left - r.width / 2) / (r.width * 0.7);
+      ty = -(e.clientY - r.top - r.height / 2) / (r.height * 0.7);
     };
+    const seen = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+    });
+    seen.observe(el);
+    tick();
     window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onMove, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      seen.disconnect();
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onMove);
+      liquid.destroy();
+      delete el.dataset.live;
     };
   }, []);
 
-  return (
-    <div ref={ref} className="hero-art">
-      <div className="hero-art-rig">
-        <span className="arch hero-art-layer bg-forest" style={{ "--z": -1.5 } as React.CSSProperties} />
-        <span className="arch hero-art-layer" style={{ "--z": -0.5 } as React.CSSProperties}>
-          <Image
-            src={img.hero}
-            alt="Clouds over Southeast Asia at sunrise, seen from orbit"
-            fill
-            sizes="(min-width: 768px) 22rem, 12rem"
-            placeholder="blur"
-            preload
-            className="object-cover"
-          />
-        </span>
-        <span className="arch hero-art-layer hero-art-glass" style={{ "--z": 0.5 } as React.CSSProperties}>
-          <Atom className="absolute inset-x-[8%] top-[26%] text-paper" />
-        </span>
-        <span className="hero-art-layer hero-art-front" style={{ "--z": 1.5 } as React.CSSProperties}>
-          <span className="arch absolute inset-0 border border-forest/50" />
-          <span className="hero-chip left-[-18%] top-[30%]">AI agents</span>
-          <span className="hero-chip right-[-20%] top-[56%]" style={{ animationDelay: "-2s" }}>Products</span>
-          <span className="hero-chip bottom-[7%] left-[-10%]" style={{ animationDelay: "-4s" }}>Direction</span>
-        </span>
-      </div>
-    </div>
-  );
+  return <div ref={ref} className={`hero-art ${className}`} aria-hidden="true" />;
 }

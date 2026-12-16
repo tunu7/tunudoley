@@ -15,7 +15,7 @@ function source(referrer: unknown, host: string | null) {
   }
 }
 
-/** Records one page view, and how far down the six sections it got. No cookies, no stored IPs. */
+/** Records one page view, and how far down the four sections it got. No cookies, no stored IPs. */
 export async function POST(request: Request) {
   const done = new Response(null, { status: 204 });
   if (!hasDb()) return done;
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   }
   const { id, section } = body ?? {};
   if (typeof id !== "string" || !UUID.test(id)) return done;
-  if (typeof section !== "number" || !Number.isInteger(section) || section < 0 || section > 5) return done;
+  if (typeof section !== "number" || !Number.isInteger(section) || section < 0 || section > 3) return done;
 
   // Changes every day and can't be reversed without the server secret.
   const day = new Date().toISOString().slice(0, 10);

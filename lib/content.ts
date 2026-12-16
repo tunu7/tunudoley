@@ -1,84 +1,97 @@
 import { cache } from "react";
-import { founder, principles, services, ventures } from "@/data/portfolio";
+import { founder } from "@/data/portfolio";
 import { db, hasDb } from "./db";
 
 /** Everything on the site that can be edited from /admin. */
 export type Content = {
   seo: { title: string; description: string; shareDescription: string };
   hero: { role: string; location: string; before: string; emphasis: string; after: string };
-  manifesto: { lines: [string, string, string, string]; body: string };
-  ventures: {
+  startup: {
     heading: string;
     emphasis: string;
-    items: { name: string; status: string; description: string }[];
+    status: string;
+    body: string;
+    link: string;
+    linkLabel: string;
+    items: { title: string; body: string }[];
   };
-  work: { heading: string; emphasis: string; intro: string; items: { title: string; body: string }[] };
-  rules: { heading: string; emphasis: string; items: string[] };
-  contact: { heading: string; emphasis: string; note: string; email: string; footer: string };
+  journey: {
+    heading: string;
+    emphasis: string;
+    items: { when: string; role: string; place: string; body: string }[];
+  };
+  contact: { heading: string; emphasis: string; note: string; email: string; linkedin: string; github: string; footer: string };
 };
 
 export const defaults: Content = {
   seo: {
-    title: "Tunu Doley | Founder Building in AI",
-    description:
-      "Tunu Doley is a founder building an AI company, and takes on a few paid projects: AI features and agents, zero-to-one products, and technical direction.",
+    title: "Tunu Doley | Tech Entrepreneur, Founder of Himverse.AI",
+    description: founder.description,
     shareDescription: founder.shortDescription,
   },
   hero: {
     role: founder.role,
     location: founder.location,
-    before: "I build AI that",
-    emphasis: "actually",
-    after: "works.",
+    before: "I latch onto hard problems and",
+    emphasis: "don't",
+    after: "let go.",
   },
-  manifesto: {
-    lines: [
-      "Some people pitch. I'd rather ship. I write the code,",
-      "talk to the users",
-      "and fix the thing at 2am,",
-      "because that's how you actually find out what works.",
+  startup: {
+    heading: "Himverse",
+    emphasis: ".AI",
+    status: "Founder · Pre-MVP · 2026",
+    body: "Planning a trip in the Himalayas means ten tabs, five phone calls and someone's cousin who knows a driver. I'm building Himverse to put all of it in one place. Tell it your budget, your days and how you like to travel, and its AI builds the itinerary.",
+    link: "https://himverse.vercel.app",
+    linkLabel: "See Himverse",
+    items: [
+      { title: "Discover", body: "The places worth the climb, matched to your interests and not to whoever paid for the top search result." },
+      { title: "Transport", body: "How you actually get there, planned around the way you prefer to move." },
+      { title: "Stays", body: "Where you sleep, chosen to fit your budget and your style of travel." },
+      { title: "Activities", body: "What you do once you arrive, sized to the number of days you really have." },
+      { title: "Costs", body: "What the whole trip will take out of your pocket, visible before you commit." },
+      { title: "Weather", body: "In the mountains the sky decides. The plan should know what it's thinking." },
+      { title: "Local life", body: "The food, the people and the experiences that never make it into a brochure." },
     ],
-    body: "AI just opened up a whole new pile of hard problems worth solving. So I'm building a company around it, and I bring the same hands-on habit to every client project.",
   },
-  ventures: {
-    heading: "Where my",
-    emphasis: "hours go.",
-    items: ventures.map(({ name, status, description }) => ({ name, status, description })),
+  journey: {
+    heading: "How I",
+    emphasis: "got here.",
+    items: [
+      { when: "2020 – 24", role: "B.Sc. Physics", place: "Dera Natung Government College, Itanagar", body: "Learned to take a problem apart until only the true bits are left. I still debug like that." },
+      { when: "2023 – 24", role: "Sales", place: "Miam Horizon", body: "Found the leads, had the conversations, closed the deals. Learned that nothing exists until somebody buys it." },
+      { when: "2024 – now", role: "Co-founder", place: "YourSocialWing", body: "Websites, mobile apps, digital marketing and custom tech for businesses. I ran sales and partnerships, managed creators, and took clients from first requirement to delivery." },
+      { when: "2026", role: "Technical Manager", place: "NortheastPSC", body: "Ran technical development, implementation and delivery, turning what the business needed into software that did it. Then left to build my own thing full tilt." },
+      { when: "2026 – now", role: "Founder", place: "Himverse.AI", body: "Everything above, pointed at one problem: product, technology, business model, go-to-market, partnerships and the MVP." },
+    ],
   },
-  work: {
-    heading: "Got a hard problem?",
-    emphasis: "Good.",
-    intro: "Your roadmap says “add AI”. Your team is stretched. A few projects at a time, full attention on each.",
-    items: services.map(({ title, body }) => ({ title, body })),
-  },
-  rules: { heading: "The rules", emphasis: "I don't break.", items: [...principles] },
   contact: {
-    heading: "Let's talk",
-    emphasis: "about your project.",
-    note: "Short emails get the fastest replies.",
+    heading: "Let's build",
+    emphasis: "something.",
+    note: "You run a homestay, drive the hill roads, invest in early companies, or have a product that needs building. I want to hear from you.",
     email: founder.email,
-    footer: founder.headline,
+    linkedin: "https://www.linkedin.com/in/tunu7/",
+    github: "https://github.com/tunu7",
+    footer: "Tech entrepreneur. Made in Arunachal.",
   },
 };
 
 /**
  * Coerces untrusted or older data into the shape of `defaults`: unknown keys are dropped, missing
- * ones filled in, strings capped. Lists can change length; the manifesto keeps its four lines.
+ * ones filled in, strings capped. Lists can change length.
  */
 export function normalize(input: unknown): Content {
-  const walk = (value: unknown, shape: unknown, key: string): unknown => {
+  const walk = (value: unknown, shape: unknown): unknown => {
     if (typeof shape === "string") return typeof value === "string" ? value.slice(0, 2000) : shape;
     if (Array.isArray(shape)) {
       if (!Array.isArray(value)) return shape;
-      if (key === "lines") return shape.map((s, i) => walk(value[i], s, key));
-      return value.slice(0, 12).map((v) => walk(v, shape[0], key));
+      return value.slice(0, 12).map((v) => walk(v, shape[0]));
     }
     const source = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
     return Object.fromEntries(
-      Object.entries(shape as object).map(([k, s]) => [k, walk(source[k], s, k)]),
+      Object.entries(shape as object).map(([k, s]) => [k, walk(source[k], s)]),
     );
   };
-  return walk(input, defaults, "") as Content;
+  return walk(input, defaults) as Content;
 }
 
 /**

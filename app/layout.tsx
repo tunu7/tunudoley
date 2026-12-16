@@ -1,6 +1,6 @@
 
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Anton, Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { founder } from "@/data/portfolio";
 import { getContent } from "@/lib/content";
 import "./globals.css";
@@ -25,9 +25,16 @@ const instrumentSerif = Instrument_Serif({
   display: "swap",
 });
 
+const anton = Anton({
+  variable: "--font-anton",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+});
+
 export const viewport: Viewport = {
-  themeColor: "#f2f0eb",
-  colorScheme: "light",
+  themeColor: "#060607",
+  colorScheme: "dark",
 };
 
 const siteUrl = founder.website;
@@ -76,7 +83,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} ${anton.variable} h-full antialiased`}
     >
       <body className="min-h-full">{children}</body>
     </html>

@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import type { Content } from "@/lib/content";
 import { publish, undo } from "./actions";
 
-const input = "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-base text-ink outline-none focus:border-forest";
+const input = "w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink outline-none focus:border-forest";
 const small = "label rounded-full border border-line px-3 py-2 text-ink/60 hover:border-forest hover:text-ink disabled:opacity-30";
 
 function Field({ label, value, onChange, long }: { label: string; value: string; onChange: (v: string) => void; long?: boolean }) {
@@ -22,7 +22,7 @@ function Field({ label, value, onChange, long }: { label: string; value: string;
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-[#faf9f6] p-5 sm:p-7">
+    <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 sm:p-7">
       <h2 className="display text-3xl">{title}</h2>
       {children}
     </section>
@@ -95,7 +95,7 @@ export function Editor({ initial }: { initial: Content }) {
 
   return (
     <div className="space-y-5 pb-28">
-      <Card title="Founder">
+      <Card title="Home">
         <Field label="Role line" value={c.hero.role} onChange={(role) => set("hero", { role })} />
         <Field label="Location" value={c.hero.location} onChange={(location) => set("hero", { location })} />
         <div className="grid gap-4 sm:grid-cols-3">
@@ -105,57 +105,42 @@ export function Editor({ initial }: { initial: Content }) {
         </div>
       </Card>
 
-      <Card title="Manifesto">
-        {c.manifesto.lines.map((line, i) => (
-          <Field
-            key={i}
-            label={i < 3 ? `Part ${i + 1} (a photo follows it)` : "Part 4"}
-            value={line}
-            onChange={(v) => set("manifesto", { lines: c.manifesto.lines.map((x, j) => (j === i ? v : x)) as Content["manifesto"]["lines"] })}
-          />
-        ))}
-        <Field long label="Paragraph underneath" value={c.manifesto.body} onChange={(body) => set("manifesto", { body })} />
-      </Card>
-
-      <Card title="The work">
+      <Card title="Startup">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Heading" value={c.ventures.heading} onChange={(heading) => set("ventures", { heading })} />
-          <Field label="Heading, italic part" value={c.ventures.emphasis} onChange={(emphasis) => set("ventures", { emphasis })} />
+          <Field label="Name" value={c.startup.heading} onChange={(heading) => set("startup", { heading })} />
+          <Field label="Name, italic part" value={c.startup.emphasis} onChange={(emphasis) => set("startup", { emphasis })} />
         </div>
-        <List items={c.ventures.items} onChange={(items) => set("ventures", { items })} max={4} noun="venture"
-          blank={{ name: "New venture", status: "Building", description: "" }}
+        <Field label="Status line" value={c.startup.status} onChange={(status) => set("startup", { status })} />
+        <Field long label="Description" value={c.startup.body} onChange={(body) => set("startup", { body })} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Link (https://…)" value={c.startup.link} onChange={(link) => set("startup", { link })} />
+          <Field label="Link text" value={c.startup.linkLabel} onChange={(linkLabel) => set("startup", { linkLabel })} />
+        </div>
+        <List items={c.startup.items} onChange={(items) => set("startup", { items })} max={7} noun="summit"
+          blank={{ title: "New", body: "" }}
           render={(v, up) => (
             <>
-              <Field label="Name" value={v.name} onChange={(name) => up({ ...v, name })} />
-              <Field label="Status" value={v.status} onChange={(status) => up({ ...v, status })} />
-              <Field long label="Description" value={v.description} onChange={(description) => up({ ...v, description })} />
+              <Field label="Title" value={v.title} onChange={(title) => up({ ...v, title })} />
+              <Field long label="Description" value={v.body} onChange={(body) => up({ ...v, body })} />
             </>
           )} />
       </Card>
 
-      <Card title="Work with me">
+      <Card title="Journey">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Heading" value={c.work.heading} onChange={(heading) => set("work", { heading })} />
-          <Field label="Heading, italic part" value={c.work.emphasis} onChange={(emphasis) => set("work", { emphasis })} />
+          <Field label="Heading" value={c.journey.heading} onChange={(heading) => set("journey", { heading })} />
+          <Field label="Heading, italic part" value={c.journey.emphasis} onChange={(emphasis) => set("journey", { emphasis })} />
         </div>
-        <Field long label="Intro" value={c.work.intro} onChange={(intro) => set("work", { intro })} />
-        <List items={c.work.items} onChange={(items) => set("work", { items })} max={4} noun="service"
-          blank={{ title: "New service", body: "" }}
-          render={(s, up) => (
+        <List items={c.journey.items} onChange={(items) => set("journey", { items })} max={8} noun="chapter"
+          blank={{ when: "2026", role: "New role", place: "", body: "" }}
+          render={(v, up) => (
             <>
-              <Field label="Title" value={s.title} onChange={(title) => up({ ...s, title })} />
-              <Field long label="Description" value={s.body} onChange={(body) => up({ ...s, body })} />
+              <Field label="When" value={v.when} onChange={(when) => up({ ...v, when })} />
+              <Field label="Role" value={v.role} onChange={(role) => up({ ...v, role })} />
+              <Field label="Where" value={v.place} onChange={(place) => up({ ...v, place })} />
+              <Field long label="Description" value={v.body} onChange={(body) => up({ ...v, body })} />
             </>
           )} />
-      </Card>
-
-      <Card title="Rules">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Heading" value={c.rules.heading} onChange={(heading) => set("rules", { heading })} />
-          <Field label="Heading, italic part" value={c.rules.emphasis} onChange={(emphasis) => set("rules", { emphasis })} />
-        </div>
-        <List items={c.rules.items} onChange={(items) => set("rules", { items })} max={10} noun="rule" blank="New rule"
-          render={(rule, up) => <Field label="Rule" value={rule} onChange={up} />} />
       </Card>
 
       <Card title="Contact">
@@ -163,8 +148,10 @@ export function Editor({ initial }: { initial: Content }) {
           <Field label="Heading" value={c.contact.heading} onChange={(heading) => set("contact", { heading })} />
           <Field label="Heading, italic part" value={c.contact.emphasis} onChange={(emphasis) => set("contact", { emphasis })} />
         </div>
-        <Field label="Note" value={c.contact.note} onChange={(note) => set("contact", { note })} />
+        <Field long label="Note" value={c.contact.note} onChange={(note) => set("contact", { note })} />
         <Field label="Email" value={c.contact.email} onChange={(email) => set("contact", { email })} />
+        <Field label="LinkedIn link" value={c.contact.linkedin} onChange={(linkedin) => set("contact", { linkedin })} />
+        <Field label="GitHub link" value={c.contact.github} onChange={(github) => set("contact", { github })} />
         <Field label="Footer line" value={c.contact.footer} onChange={(footer) => set("contact", { footer })} />
       </Card>
 
@@ -176,7 +163,7 @@ export function Editor({ initial }: { initial: Content }) {
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-paper/95 px-5 py-3">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3">
-          <p role="status" className={`min-w-0 flex-1 basis-40 text-sm ${status && !status.ok ? "text-red-800" : "text-ink/60"}`}>
+          <p role="status" className={`min-w-0 flex-1 basis-40 text-sm ${status && !status.ok ? "text-red-400" : "text-ink/60"}`}>
             {pending ? "Working…" : status?.message ?? (dirty ? "You have unpublished changes." : "Everything is published.")}
           </p>
           <button type="button" className={small} disabled={pending || dirty}
