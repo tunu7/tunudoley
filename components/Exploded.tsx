@@ -14,8 +14,15 @@ const ramp = (u: number, a: number, b: number) => smooth(clamp((u - a) / (b - a)
 /** Scroll distance between two sections, in screens. Scroll snapping makes each one a stop. */
 const pacing = () => (window.innerWidth < 768 ? 0.42 : 0.48);
 
-/** How long one section-to-section transition plays, in ms. */
-const DURATION = 1600;
+/**
+ * A section-to-section transition, in ms: explode and bring the next cover forward, hold the
+ * cover as a title card, then lift it off the section. Progress (0 → 1) is split at ARRIVED and OPEN.
+ */
+const ARRIVE_MS = 1050;
+const HOLD_MS = 1000;
+const OPEN_MS = 800;
+const ARRIVED = 0.64;
+const OPEN = 0.84;
 
 /**
  * One section per screen, each of them a layer of the same object. At rest a layer lies flat
@@ -46,6 +53,7 @@ export function Exploded({ layers }: { layers: Layer[] }) {
     let to = -1; // the section being opened; equal to `from` at rest
     let u = 1; // progress of the transition
     let last = 0;
+    let pressed = false; // a finger or the mouse button is down, which keeps the cover up
 
     const scene = track.querySelector<HTMLElement>(".scene")!;
     // Measured from the 100svh scene, not innerHeight, which changes as mobile browser bars hide.
@@ -54,7 +62,8 @@ export function Exploded({ layers }: { layers: Layer[] }) {
     const go = (i: number, behavior: ScrollBehavior) => window.scrollTo({ top: top() + i * step(), behavior });
 
     // One transition: the stack explodes (0 → .4), the other layers clear away (.4 → .58), the
-    // destination's cover lies flat as a title card (.64 → .84), then opens into the section.
+    // destination's cover lies flat as a title card (ARRIVED → OPEN), then lifts off the section,
+    // which is already in place underneath and rises with it.
     // Everything written per frame is a transform or an opacity, so the compositor can do the work.
     const draw = () => {
       const moving = from !== to;
@@ -64,7 +73,8 @@ export function Exploded({ layers }: { layers: Layer[] }) {
       const clear = 1 - ramp(t, 0.4, 0.58);
       const phone = window.innerWidth < 768;
       const gap = x * (phone ? 190 : 230);
-      const dark = moving ? ramp(t, 0, 0.2) * (1 - ramp(t, 0.86, 1)) : 0;
+      const lift = moving ? ramp(t, OPEN, 1) : 0;
+      const dark = moving ? ramp(t, 0, 0.2) * (1 - lift) : 0;
 
       dim.style.opacity = dark.toFixed(3);
       if (ghost.textContent !== layers[to].label) ghost.textContent = layers[to].label;
@@ -80,8 +90,8 @@ export function Exploded({ layers }: { layers: Layer[] }) {
         let cover = ramp(t, 0, 0.15);
         if (i === to) {
           opacity = moving ? Math.max(inStack, ramp(t, 0.34, 0.5)) : 1;
-          content = ramp(t, 0.88, 1);
-          cover = 1 - ramp(t, 0.84, 0.97);
+          content = t < OPEN ? 0 : 1;
+          cover = 1;
         } else if (i === from) {
           opacity = Math.max(inStack, 1 - ramp(t, 0.12, 0.3));
           content = 1 - ramp(t, 0, 0.12);
@@ -90,7 +100,11 @@ export function Exploded({ layers }: { layers: Layer[] }) {
         p.style.opacity = opacity.toFixed(3);
         p.style.transform = `translateZ(${(-d * gap).toFixed(1)}px) rotateZ(${(d * x * 11).toFixed(2)}deg)`;
         const part = parts[i];
+        const lifting = i === to && lift > 0;
+        p.toggleAttribute("data-lifting", lifting);
         part.content.style.opacity = content.toFixed(3);
+        part.content.style.transform = lifting ? `translateY(${((1 - lift) * 14).toFixed(2)}%)` : "";
+        part.cover.style.transform = lifting ? `translateY(${(-lift * 101).toFixed(2)}%)` : "";
         part.cover.style.opacity = (moving ? cover : 0).toFixed(3);
         part.icon.style.transform = `translateZ(${(x * x * 130).toFixed(1)}px)`;
         part.name.style.transform = `translateZ(${(x * x * 70).toFixed(1)}px)`;
@@ -117,7 +131,9 @@ export function Exploded({ layers }: { layers: Layer[] }) {
       if (from !== to) {
         const dt = last ? Math.min(50, now - last) : 16;
         // Already scrolled on to another section: finish this one faster.
-        u = Math.min(1, u + (dt / DURATION) * (wanted === to ? 1 : 2));
+        const rate = u < ARRIVED ? ARRIVED / ARRIVE_MS : u < OPEN ? (OPEN - ARRIVED) / HOLD_MS : (1 - OPEN) / OPEN_MS;
+        const held = pressed && u >= ARRIVED && u < OPEN;
+        if (!held) u = Math.min(1, u + dt * rate * (wanted === to ? 1 : 2));
         if (u >= 1) from = to;
       }
       draw();
@@ -130,6 +146,82 @@ export function Exploded({ layers }: { layers: Layer[] }) {
       if (!frame) frame = requestAnimationFrame(update);
     };
 
+    // One gesture moves one section. Left to the browser, the momentum after a trackpad swipe or a
+    // flick keeps scrolling and carries the reader through several.
+    const move = (dir: number) => {
+      const i = Math.round(-track.getBoundingClientRect().top / step()) + dir;
+      go(Math.min(layers.length - 1, Math.max(0, i)), "instant");
+    };
+    const ours = () => query.matches && (window.visualViewport?.scale ?? 1) < 1.01;
+    // A card taller than a short screen still scrolls inside itself first.
+    const scrollsInside = (target: EventTarget | null, dir: number) => {
+      const el = (target as Element | null)?.closest?.(".layer-content");
+      if (!el || el.scrollHeight <= el.clientHeight + 2) return false;
+      return dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 2;
+    };
+
+    let wheelSum = 0;
+    let wheelDone = false;
+    let wheelAt = -Infinity;
+    const onWheel = (e: WheelEvent) => {
+      if (!ours() || e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (scrollsInside(e.target, Math.sign(e.deltaY))) return;
+      e.preventDefault();
+      // A pause in wheel events marks a new gesture. Momentum arrives without one.
+      if (e.timeStamp - wheelAt > 220) {
+        wheelSum = 0;
+        wheelDone = false;
+      }
+      wheelAt = e.timeStamp;
+      if (from !== to) wheelDone = true;
+      if (wheelDone) return;
+      wheelSum += e.deltaY * (e.deltaMode === 1 ? 40 : 1);
+      if (Math.abs(wheelSum) < 40) return;
+      wheelDone = true;
+      move(Math.sign(wheelSum));
+    };
+
+    let touch: { x: number; y: number; busy: boolean; axis: "" | "x" | "y" } | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      touch = ours() && e.touches.length === 1
+        ? { x: e.touches[0].clientX, y: e.touches[0].clientY, busy: from !== to, axis: "" }
+        : null;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (!touch) return;
+      if (e.touches.length !== 1) {
+        touch = null;
+        return;
+      }
+      const dx = touch.x - e.touches[0].clientX;
+      const dy = touch.y - e.touches[0].clientY;
+      if (!touch.axis && (dx || dy)) {
+        touch.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        if (touch.axis === "y" && scrollsInside(e.target, Math.sign(dy))) touch.axis = "x";
+      }
+      if (touch.axis !== "x" && e.cancelable) e.preventDefault();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (!touch) return;
+      const dy = touch.y - e.changedTouches[0].clientY;
+      if (touch.axis === "y" && !touch.busy && from === to && Math.abs(dy) > 48) move(Math.sign(dy));
+      touch = null;
+    };
+    const onTouchCancel = () => {
+      touch = null;
+    };
+
+    const press = () => {
+      pressed = true;
+    };
+    const release = () => {
+      pressed = false;
+    };
+    const pressEvents = [
+      ["touchstart", press], ["touchend", release], ["touchcancel", release],
+      ["mousedown", press], ["mouseup", release], ["blur", release],
+    ] as const;
+
     const indexOf = (hash: string) => layers.findIndex((l) => `#${l.id}` === hash);
     const onClick = (e: MouseEvent) => {
       if (!query.matches || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -138,7 +230,8 @@ export function Exploded({ layers }: { layers: Layer[] }) {
       if (i < 0) return;
       e.preventDefault();
       history.pushState(null, "", `#${layers[i].id}`);
-      go(i, "smooth");
+      // Instant: the transition is the animation, and a smooth scroll would open the sections in between.
+      go(i, "instant");
     };
     // Keyboard users can tab into a layer that is not on screen yet: bring it forward.
     const onFocus = (e: FocusEvent) => {
@@ -179,6 +272,12 @@ export function Exploded({ layers }: { layers: Layer[] }) {
     query.addEventListener("change", setMode);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd);
+    window.addEventListener("touchcancel", onTouchCancel);
+    pressEvents.forEach(([type, fn]) => window.addEventListener(type, fn, { passive: true }));
     document.addEventListener("click", onClick);
     track.addEventListener("focusin", onFocus);
     return () => {
@@ -187,6 +286,12 @@ export function Exploded({ layers }: { layers: Layer[] }) {
       query.removeEventListener("change", setMode);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchCancel);
+      pressEvents.forEach(([type, fn]) => window.removeEventListener(type, fn));
       document.removeEventListener("click", onClick);
       track.removeEventListener("focusin", onFocus);
     };

@@ -311,6 +311,20 @@ html[data-snap] {
   overflow: hidden;
   pointer-events: auto;
 }
+/* While the cover lifts off, it must not spill outside its own card. */
+[data-mode="3d"] .layer[data-lifting] {
+  transform-style: flat;
+  overflow: hidden;
+}
+[data-mode="3d"] .scene {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+[data-mode="3d"] .layer[data-rest="true"] .layer-content {
+  -webkit-user-select: text;
+  user-select: text;
+}
 /* Line drawings only animate on the section being read. */
 [data-mode="3d"] .layer:not([data-rest="true"]) :is(.spin, .trace, .pulse, .ray, .blink, .swing, .hero-art-layer, .hero-chip),
 [data-mode="3d"] .layer-mark * {
